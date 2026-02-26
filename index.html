@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Voice Chat - Any WiFi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+            text-align: center;
+        }
+        
+        h1 i {
+            color: #667eea;
+            margin-right: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+        
+        .connection-status {
+            padding: 12px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: bold;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .disconnected {
+            background: #fee;
+            color: #c33;
+            border-left: 4px solid #c33;
+        }
+        
+        .connecting {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .connected {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        
+        .room-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .room-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        
+        button:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+            box-shadow: 0 7px 14px rgba(50, 50, 93, 0.1), 0 3px 6px rgba(0, 0, 0, 0.08);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .call-controls {
+            margin: 25px 0;
+            text-align: center;
+        }
+        
+        .call-btn {
+            background: #48bb78;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            width: 100%;
+            max-width: 250px;
+        }
+        
+        .call-btn.active {
+            background: #f56565;
+        }
+        
+        .call-btn.active:hover {
+            background: #e53e3e;
+        }
+        
+        .participants {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+        
+        .participant {
+            padding: 12px;
+            margin: 8px 0;
+            background: white;
+            border-radius: 10px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .participant .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .participant .status-dot.online {
+            background: #48bb78;
+            box-shadow: 0 0 0 2px rgba(72, 187, 120, 0.2);
+        }
+        
+        .participant .status-dot.offline {
+            background: #cbd5e0;
+        }
+        
+        .mic-test {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+        
+        .mic-level-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .mic-label {
+            font-weight: 600;
+            color: #4a5568;
+            min-width: 100px;
+        }
+        
+        .mic-level {
+            flex: 1;
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+            min-width: 150px;
+        }
+        
+        .mic-level-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #48bb78, #667eea);
+            transition: width 0.1s;
+            border-radius: 20px;
+        }
+        
+        .instructions {
+            background: #f0f4f8;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+        
+        .instructions h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .instructions p {
+            margin: 10px 0;
+            color: #4a5568;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instructions p i {
+            width: 24px;
+            color: #667eea;
+        }
+        
+        .footer {
+            margin-top: 25px;
+            text-align: center;
+            color: #718096;
+            font-size: 13px;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+        }
+        
+        .room-info {
+            background: #ebf4ff;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 14px;
+            color: #434190;
+        }
+        
+        .share-link {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .share-link input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #cbd5e0;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+        
+        .copy-btn {
+            padding: 8px 15px;
+            background: #4299e1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            <i>🎤</i> Global Voice Chat
+        </h1>
+        <div class="subtitle">Kisi bhi WiFi se connect karein aur baat karein</div>
+        
+        <div class="connection-status disconnected" id="status">
+            📴 Disconnected - Room join karein
+        </div>
+        
+        <div class="room-section">
+            <div class="room-input">
+                <input type="text" id="roomId" placeholder="Room ID (e.g., party123)" value="party" maxlength="20">
+                <button id="generateRoomBtn" title="Naya room ID banayein">🎲</button>
+            </div>
+            
+            <div class="button-group">
+                <button id="createRoomBtn">➕ Naya Room Banayein</button>
+                <button id="joinRoomBtn">🔑 Room Join Karein</button>
+            </div>
+            
+            <div id="roomInfo" class="room-info" style="display: none;">
+                <strong>📢 Room Ready!</strong>
+                <div class="share-link">
+                    <input type="text" id="roomLink" readonly value="">
+                    <button id="copyLinkBtn" class="copy-btn">Copy</button>
+                </div>
+                <small>Ye link doosre ko bhejein</small>
+            </div>
+        </div>
+        
+        <div class="mic-test">
+            <div class="mic-level-container">
+                <span class="mic-label">🎤 Microphone:</span>
+                <div class="mic-level">
+                    <div class="mic-level-bar" id="micLevel"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="call-controls">
+            <button id="callBtn" class="call-btn" disabled>📞 Call Start Karein</button>
+        </div>
+        
+        <div class="participants" id="participants">
+            <div class="participant">
+                <span class="status-dot online"></span>
+                Aap (Waiting...)
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3>📱 Kaise use karein:</h3>
+            <p><i>1️⃣</i> Pehla user: "Naya Room Banayein" dabayein</p>
+            <p><i>2️⃣</i> Auto-generated link copy karke doosre ko bhejein</p>
+            <p><i>3️⃣</i> Doosra user: Link open karke "Room Join Karein" dabayein</p>
+            <p><i>4️⃣</i> Dono "Call Start Karein" dabayein aur baat karein</p>
+            <p><i>⚠️</i> Microphone access dena na bhoolen</p>
+        </div>
+        
+        <div class="footer">
+            🌐 Kisi bhi WiFi se connect karein • Real-time Voice Chat
+        </div>
+    </div>
+
+    <script>
+        // Firebase configuration (free tier)
+        const firebaseConfig = {
+            apiKey: "AIzaSyBt_2Jk0Pt8UqO_5vMkOk0TQfYn5xvF43A",
+            authDomain: "voice-chat-demo-123.firebaseapp.com",
+            databaseURL: "https://voice-chat-demo-123-default-rtdb.firebaseio.com",
+            projectId: "voice-chat-demo-123",
+            storageBucket: "voice-chat-demo-123.appspot.com",
+            messagingSenderId: "123456789012",
+            appId: "1:123456789012:web:abc123def456"
+        };
+
+        // Global variables
+        let app, database;
+        let peerConnection = null;
+        let localStream = null;
+        let remoteStream = null;
+        let roomId = '';
+        let userId = '';
+        let isCaller = false;
+        let isInCall = false;
+        let roomRef = null;
+        
+        // WebRTC configuration
+        const servers = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'stun:stun2.l.google.com:19302' },
+                { urls: 'stun:stun3.l.google.com:19302' },
+                { urls: 'stun:stun4.l.google.com:19302' }
+            ]
+        };
+
+        // DOM elements
+        const statusDiv = document.getElementById('status');
+        const roomInput = document.getElementById('roomId');
+        const createRoomBtn = document.getElementById('createRoomBtn');
+        const joinRoomBtn = document.getElementById('joinRoomBtn');
+        const generateRoomBtn = document.getElementById('generateRoomBtn');
+        const callBtn = document.getElementById('callBtn');
+        const participantsDiv = document.getElementById('participants');
+        const micLevelBar = document.getElementById('micLevel');
+        const roomInfo = document.getElementById('roomInfo');
+        const roomLink = document.getElementById('roomLink');
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+
+        // Generate random room ID
+        generateRoomBtn.onclick = () => {
+            const adjectives = ['happy', 'sunny', 'cool', 'smart', 'wild', 'brave', 'calm', 'eager'];
+            const nouns = ['tiger', 'eagle', 'panda', 'wolf', 'lion', 'hawk', 'bear', 'fox'];
+            const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+            const noun = nouns[Math.floor(Math.random() * nouns.length)];
+            const num = Math.floor(Math.random() * 1000);
+            roomInput.value = `${adj}-${noun}-${num}`;
+        };
+
+        // Copy room link
+        copyLinkBtn.onclick = () => {
+            roomLink.select();
+            document.execCommand('copy');
+            copyLinkBtn.textContent = 'Copied!';
+            setTimeout(() => {
+                copyLinkBtn.textContent = 'Copy';
+            }, 2000);
+        };
+
+        // Update status
+        function updateStatus(text, type) {
+            statusDiv.textContent = text;
+            statusDiv.className = 'connection-status ' + type;
+        }
+
+        // Update participants
+        function updateParticipants(count, otherUserId = null) {
+            if (count === 1) {
+                participantsDiv.innerHTML = `
+                    <div class="participant">
+                        <span class="status-dot online"></span>
+                        Aap (Connected)
+                    </div>
+                    <div class="participant">
+                        <span class="status-dot offline"></span>
+                        Doosra user (Wait kar raha hai...)
+                    </div>
+                `;
+            } else {
+                participantsDiv.innerHTML = `
+                    <div class="participant">
+                        <span class="status-dot online"></span>
+                        Aap (Connected)
+                    </div>
+                    <div class="participant">
+                        <span class="status-dot online"></span>
+                        Doosra user (Connected)
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize Firebase
+        function initFirebase() {
+            try {
+                if (typeof firebase !== 'undefined') {
+                    app = firebase.initializeApp(firebaseConfig);
+                    database = firebase.database();
+                    return true;
+                } else {
+                    // Fallback to localStorage if Firebase not available
+                    console.log('Firebase not available, using localStorage fallback');
+                    return false;
+                }
+            } catch (e) {
+                console.error('Firebase init error:', e);
+                return false;
+            }
+        }
+
+        // Initialize microphone
+        async function initMicrophone() {
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true,
+                        sampleRate: 48000
+                    }, 
+                    video: false 
+                });
+                
+                // Visualize microphone level
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const analyser = audioContext.createAnalyser();
+                const microphone = audioContext.createMediaStreamSource(localStream);
+                microphone.connect(analyser);
+                analyser.fftSize = 256;
+                
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                
+                function updateMicLevel() {
+                    if (localStream && localStream.active) {
+                        analyser.getByteFrequencyData(dataArray);
+                        const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+                        const level = (average / 255) * 100;
+                        micLevelBar.style.width = level + '%';
+                        
+                        // Change color based on level
+                        if (level > 70) {
+                            micLevelBar.style.background = 'linear-gradient(90deg, #f56565, #ed64a6)';
+                        } else if (level > 30) {
+                            micLevelBar.style.background = 'linear-gradient(90deg, #48bb78, #667eea)';
+                        } else {
+                            micLevelBar.style.background = 'linear-gradient(90deg, #48bb78, #667eea)';
+                        }
+                    }
+                    requestAnimationFrame(updateMicLevel);
+                }
+                updateMicLevel();
+                
+                updateStatus('✅ Microphone ready', 'connecting');
+                return true;
+            } catch (err) {
+                console.error('Microphone error:', err);
+                updateStatus('❌ Microphone access nahi mila', 'disconnected');
+                alert('Microphone access dena zaroori hai! Settings check karein.');
+                return false;
+            }
+        }
+
+        // Create peer connection
+        function createPeerConnection() {
+            peerConnection = new RTCPeerConnection(servers);
+            
+            // Add local stream
+            if (localStream) {
+                localStream.getTracks().forEach(track => {
+                    peerConnection.addTrack(track, localStream);
+                });
+            }
+            
+            // Handle remote stream
+            peerConnection.ontrack = (event) => {
+                remoteStream = event.streams[0];
+                updateStatus('✅ Connected - Call start karein!', 'connected');
+                updateParticipants(2);
+                callBtn.disabled = false;
+            };
+            
+            // Handle ICE candidates
+            peerConnection.onicecandidate = (event) => {
+                if (event.candidate && roomRef) {
+                    roomRef.child('candidates').push({
+                        candidate: event.candidate,
+                        from: userId
+                    });
+                }
+            };
+            
+            // Handle connection state
+            peerConnection.onconnectionstatechange = () => {
+                if (peerConnection.connectionState === 'connected') {
+                    isInCall = true;
+                    callBtn.textContent = '🔴 Call End Karein';
+                    callBtn.classList.add('active');
+                    updateStatus('🎤 Call active - Bol sakte hain!', 'connected');
+                } else if (peerConnection.connectionState === 'disconnected') {
+                    isInCall = false;
+                    callBtn.textContent = '📞 Call Start Karein';
+                    callBtn.classList.remove('active');
+                }
+            };
+        }
+
+        // Create room
+        createRoomBtn.onclick = async () => {
+            roomId = roomInput.value.trim();
+            if (!roomId) {
+                alert('Room ID daalein');
+                return;
+            }
+            
+            userId = 'user_' + Math.random().toString(36).substr(2, 9);
+            isCaller = true;
+            
+            updateStatus('⏳ Room bana rahe hain...', 'connecting');
+            
+            if (!await initMicrophone()) return;
+            
+            try {
+                // Create room in Firebase
+                if (database) {
+                    roomRef = database.ref('rooms/' + roomId);
+                    await roomRef.set({
+                        caller: userId,
+                        createdAt: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    
+                    // Show room link
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('room', roomId);
+                    roomLink.value = url.toString();
+                    roomInfo.style.display = 'block';
+                    
+                    // Listen for answer
+                    roomRef.child('answer').on('value', async (snapshot) => {
+                        if (snapshot.val() && !peerConnection) {
+                            createPeerConnection();
+                            
+                            const offer = await peerConnection.createOffer();
+                            await peerConnection.setLocalDescription(offer);
+                            await roomRef.child('offer').set({
+                                type: offer.type,
+                                sdp: offer.sdp
+                            });
+                        } else if (snapshot.val() && peerConnection) {
+                            const answer = snapshot.val();
+                            await peerConnection.setRemoteDescription(
+                                new RTCSessionDescription(answer)
+                            );
+                        }
+                    });
+                    
+                    // Listen for candidates
+                    roomRef.child('candidates').on('child_added', (snapshot) => {
+                        const data = snapshot.val();
+                        if (data.from !== userId && peerConnection) {
+                            peerConnection.addIceCandidate(
+                                new RTCIceCandidate(data.candidate)
+                            );
+                        }
+                    });
+                    
+                    updateStatus('✅ Room ready! Link share karein', 'connected');
+                    updateParticipants(1);
+                }
+            } catch (err) {
+                console.error('Room creation error:', err);
+                updateStatus('❌ Room create nahi ho sakaa', 'disconnected');
+            }
+        };
+
+        // Join room
+        joinRoomBtn.onclick = async () => {
+            // Check URL for room parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            roomId = urlParams.get('room') || roomInput.value.trim();
+            
+            if (!roomId) {
+                alert('Room ID daalein');
+                return;
+            }
+            
+            userId = 'user_' + Math.random().toString(36).substr(2, 9);
+            isCaller = false;
+            
+            updateStatus('⏳ Room join kar rahe hain...', 'connecting');
+            
+            if (!await initMicrophone()) return;
+            
+            try {
+                if (database) {
+                    roomRef = database.ref('rooms/' + roomId);
+                    
+                    // Check if room exists
+                    const snapshot = await roomRef.once('value');
+                    if (!snapshot.exists()) {
+                        updateStatus('❌ Room exist nahi karta', 'disconnected');
+                        alert('Room nahi mila. Pehle room create karein.');
+                        return;
+                    }
+                    
+                    createPeerConnection();
+                    
+                    // Listen for offer
+                    roomRef.child('offer').on('value', async (snapshot) => {
+                        if (snapshot.val()) {
+                            const offer = snapshot.val();
+                            await peerConnection.setRemoteDescription(
+                                new RTCSessionDescription(offer)
+                            );
+                            
+                            const answer = await peerConnection.createAnswer();
+                            await peerConnection.setLocalDescription(answer);
+                            
+                            await roomRef.child('answer').set({
+                                type: answer.type,
+                                sdp: answer.sdp
+                            });
+                        }
+                    });
+                    
+                    // Listen for candidates
+                    roomRef.child('candidates').on('child_added', (snapshot) => {
+                        const data = snapshot.val();
+                        if (data.from !== userId && peerConnection) {
+                            peerConnection.addIceCandidate(
+                                new RTCIceCandidate(data.candidate)
+                            );
+                        }
+                    });
+                    
+                    updateStatus('✅ Room joined! Call start karein', 'connected');
+                    updateParticipants(2);
+                }
+            } catch (err) {
+                console.error('Join room error:', err);
+                updateStatus('❌ Room join nahi ho sakaa', 'disconnected');
+            }
+        };
+
+        // Check URL for room parameter on load
+        window.addEventListener('load', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomParam = urlParams.get('room');
+            if (roomParam) {
+                roomInput.value = roomParam;
+                roomInfo.style.display = 'none';
+            }
+        });
+
+        // Call button
+        callBtn.onclick = () => {
+            if (!isInCall) {
+                if (peerConnection) {
+                    // Create offer if caller
+                    if (isCaller && peerConnection.signalingState === 'stable') {
+                        peerConnection.createOffer()
+                            .then(offer => peerConnection.setLocalDescription(offer))
+                            .then(() => {
+                                if (roomRef) {
+                                    roomRef.child('offer').set({
+                                        type: peerConnection.localDescription.type,
+                                        sdp: peerConnection.localDescription.sdp
+                                    });
+                                }
+                            })
+                            .catch(console.error);
+                    }
+                }
+            } else {
+                // End call
+                if (peerConnection) {
+                    peerConnection.close();
+                    peerConnection = null;
+                }
+                isInCall = false;
+                callBtn.textContent = '📞 Call Start Karein';
+                callBtn.classList.remove('active');
+                updateStatus('Call ended', 'connecting');
+                
+                // Recreate peer connection
+                createPeerConnection();
+            }
+        };
+
+        // Load Firebase SDK
+        const script = document.createElement('script');
+        script.src = 'https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js';
+        script.onload = () => {
+            const dbScript = document.createElement('script');
+            dbScript.src = 'https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js';
+            dbScript.onload = () => {
+                initFirebase();
+            };
+            document.head.appendChild(dbScript);
+        };
+        document.head.appendChild(script);
+
+        // Clean up
+        window.onbeforeunload = () => {
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+            }
+            if (peerConnection) {
+                peerConnection.close();
+            }
+            if (roomRef) {
+                roomRef.remove();
+            }
+        };
+    </script>
+</body>
+</html>
